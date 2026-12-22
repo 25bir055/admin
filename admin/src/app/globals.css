@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #FAF8F5;
+    color: #252525;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  }
+}
+
+.bg-plum { background-color: #54283B; }
+.text-plum { color: #54283B; }
+.border-plum { border-color: #54283B; }
+
+.bg-gold { background-color: #D4AF37; }
+.text-gold { color: #D4AF37; }
+.border-gold { border-color: #D4AF37; }
+
+.bg-ivory { background-color: #FAF8F5; }
+.bg-charcoal { background-color: #252525; }
+.text-charcoal { color: #252525; }
