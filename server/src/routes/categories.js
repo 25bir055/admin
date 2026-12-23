@@ -15,12 +15,30 @@ const body = z.object({
 });
 
 router.get('/', asyncHandler(async (_req, res) => {
-  const categories = await Category.find().sort('displayOrder');
+  let categories = await Category.find().sort('displayOrder');
+
+  // Auto-seed default categories if empty
+  if (!categories || categories.length === 0) {
+    for (const name of ['Sarees', 'Sudithar', 'Kids Wear']) {
+      await Category.create({ name, slug: slugify(name) });
+    }
+    categories = await Category.find().sort('displayOrder');
+  }
+
   const counts = {};
   for (const c of categories) {
-    counts[c.id] = await Product.countDocuments({ category: c.id, active: true });
+    const cid = c._id || c.id;
+    counts[cid] = await Product.countDocuments({ category: cid, active: true });
   }
-  res.json({ categories: categories.map(c => ({ ...c, productCount: counts[c.id] || 0 })) });
+
+  res.json({
+    categories: categories.map((c) => ({
+      _id: c._id || c.id,
+      id: c._id || c.id,
+      ...c,
+      productCount: counts[c._id || c.id] || 0
+    }))
+  });
 }));
 
 router.post('/', requireAdmin, validate(body), asyncHandler(async (req, res) => {

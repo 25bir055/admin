@@ -72,7 +72,8 @@ export default function ProductsPage() {
       setProducts(res.items || []);
 
       const catRes = await apiRequest<{ categories: Category[] }>('/categories');
-      setCategories(catRes.categories || []);
+      const loadedCats = catRes.categories || [];
+      setCategories(loadedCats);
     } catch (err) {
       console.error('Failed to load products:', err);
     } finally {
@@ -85,12 +86,14 @@ export default function ProductsPage() {
   }, [search, selectedCat, flagFilter, includeInactive]);
 
   function handleOpenModal(product?: Product) {
+    const defaultCatId = categories[0]?._id || categories[0]?.id || '';
+
     if (product) {
       setEditingProduct(product);
       setFormData({
         name: product.name,
         sku: product.sku || '',
-        category: typeof product.category === 'object' ? product.category._id : product.category,
+        category: typeof product.category === 'object' ? (product.category._id || product.category.id) : product.category,
         subcategory: product.subcategory || '',
         description: product.description || '',
         materialFabric: product.materialFabric || '',
@@ -116,7 +119,7 @@ export default function ProductsPage() {
       setFormData({
         name: '',
         sku: '',
-        category: categories[0]?._id || '',
+        category: defaultCatId,
         subcategory: '',
         description: '',
         materialFabric: 'Pure Silk',
@@ -143,16 +146,30 @@ export default function ProductsPage() {
 
   async function handleSaveProduct(e: React.FormEvent) {
     e.preventDefault();
+
+    // If category is not selected, use first category ID
+    let finalCategory = formData.category;
+    if (!finalCategory && categories.length > 0) {
+      finalCategory = categories[0]._id || categories[0].id;
+    }
+
+    if (!finalCategory) {
+      alert('Please select or create a Category first.');
+      return;
+    }
+
     try {
+      const payload = { ...formData, category: finalCategory };
+
       if (editingProduct) {
         await apiRequest(`/products/${editingProduct._id}`, {
           method: 'PATCH',
-          body: JSON.stringify(formData)
+          body: JSON.stringify(payload)
         });
       } else {
         await apiRequest('/products', {
           method: 'POST',
-          body: JSON.stringify(formData)
+          body: JSON.stringify(payload)
         });
       }
       setShowModal(false);
@@ -206,36 +223,6 @@ export default function ProductsPage() {
     setFormData({ ...formData, images: updated });
   }
 
-  function addColour() {
-    if (!colourName.trim()) return;
-    setFormData({
-      ...formData,
-      colours: [...formData.colours, { name: colourName.trim(), hex: colourHex }]
-    });
-    setColourName('');
-  }
-
-  function removeColour(idx: number) {
-    const updated = [...formData.colours];
-    updated.splice(idx, 1);
-    setFormData({ ...formData, colours: updated });
-  }
-
-  function addSize() {
-    if (!sizeInput.trim()) return;
-    setFormData({
-      ...formData,
-      sizes: [...formData.sizes, sizeInput.trim()]
-    });
-    setSizeInput('');
-  }
-
-  function removeSize(idx: number) {
-    const updated = [...formData.sizes];
-    updated.splice(idx, 1);
-    setFormData({ ...formData, sizes: updated });
-  }
-
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
@@ -282,7 +269,7 @@ export default function ProductsPage() {
           >
             <option value="">All Categories</option>
             {categories.map((c) => (
-              <option key={c._id} value={c.slug}>{c.name}</option>
+              <option key={c._id || c.id} value={c.slug}>{c.name}</option>
             ))}
           </select>
 
@@ -456,11 +443,17 @@ export default function ProductsPage() {
                     required
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full p-2.5 bg-ivory border rounded-xl"
+                    className="w-full p-2.5 bg-ivory border rounded-xl font-bold text-plum"
                   >
-                    {categories.map((c) => (
-                      <option key={c._id} value={c._id}>{c.name}</option>
-                    ))}
+                    <option value="">-- Select Category --</option>
+                    {categories.map((c) => {
+                      const cid = c._id || c.id;
+                      return (
+                        <option key={cid} value={cid}>
+                          {c.name}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
                 <div>
