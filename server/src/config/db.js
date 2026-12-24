@@ -29,9 +29,14 @@ export async function connectDb() {
     await query('SELECT 1');
   } catch (err) {
     console.warn('⚠️ Could not connect to remote Supabase PostgreSQL. Falling back to local PGlite engine:', err.message);
-    const { PGlite } = await import('@electric-sql/pglite');
-    db = new PGlite();
-    await db.exec(readFileSync(new URL('../../schema.sql', import.meta.url), 'utf8'));
+    try {
+      const { PGlite } = await import('@electric-sql/pglite');
+      db = new PGlite();
+      await db.exec(readFileSync(new URL('../../schema.sql', import.meta.url), 'utf8'));
+    } catch (fallbackErr) {
+      console.error('❌ Failed to initialize fallback database:', fallbackErr.message);
+      throw err;
+    }
   }
 }
 

@@ -21,6 +21,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.3.14",
     "@supabase/server": "^1.10.0",
     "@supabase/supabase-js": "^2.120.1",
     "bcryptjs": "^3.0.3",
@@ -41,7 +42,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.3.14",
     "supertest": "^7.3.2"
   }
 }

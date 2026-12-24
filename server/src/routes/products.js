@@ -59,7 +59,10 @@ router.get('/:slug', asyncHandler(async (req, res) => {
 }));
 
 const image = z.object({
-  url: z.string().url('Please enter a valid image URL starting with https://'),
+  url: z.string().url().refine(
+    (u) => u.startsWith('https://res.cloudinary.com/') || u.startsWith('https://images.unsplash.com/'),
+    'Images must be hosted on Cloudinary or Unsplash'
+  ),
   publicId: z.string().max(200).optional(),
 });
 
@@ -89,7 +92,15 @@ const productBase = z.object({
   active: z.boolean().default(true),
 });
 
-const productBody = productBase.refine((d) => d.price <= d.mrp, { message: 'Selling price cannot exceed MRP', path: ['price'] });
+const productBody = productBase.superRefine((d, ctx) => {
+  if (d.price > d.mrp) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Selling price cannot exceed MRP',
+      path: ['price'],
+    });
+  }
+});
 
 router.post('/', requireAdmin, validate(productBody), asyncHandler(async (req, res) => {
   if (!(await Category.exists({ _id: req.body.category }))) throw new HttpError(400, 'Category does not exist');
